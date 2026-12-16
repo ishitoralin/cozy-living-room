@@ -1,0 +1,23 @@
+name: Import project
+on:
+  push:
+    paths: ['bootstrap/**']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack
+        run: |
+          [ -f bootstrap/DONE ] || { echo "not ready"; exit 0; }
+          cat bootstrap/p* | tr -d '\n\r ' | tr '_-' '/+' | base64 -d > /tmp/p.txz
+          echo "$(cat bootstrap/DONE | tr -d '\n\r ')  /tmp/p.txz" | sha256sum -c
+          tar -xJf /tmp/p.txz
+          git rm -r -q bootstrap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import project source"
+          git push
